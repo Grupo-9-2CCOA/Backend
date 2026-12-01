@@ -17,8 +17,7 @@ public class ClienteRequestDto {
     @Schema(example = "Mônica Alencar", description = "Nome do cliente")
     private String nome;
 
-    @NotBlank
-    @Schema(example = "111-222-333-44", description = "CPF do cliente")
+    @Schema(example = "111-222-333-44", description = "CPF do cliente (opcional)")
     private String cpf;
 
     @NotBlank
