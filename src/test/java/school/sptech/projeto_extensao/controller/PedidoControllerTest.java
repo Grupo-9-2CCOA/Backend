@@ -7,15 +7,25 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import school.sptech.projeto_extensao.exception.EntidadeNaoEncontradaException;
 import school.sptech.projeto_extensao.exception.RestExceptionHandler;
 import school.sptech.projeto_extensao.exception.StatusPedidoInvalidoException;
+import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
 import school.sptech.projeto_extensao.model.Pedido;
+import school.sptech.projeto_extensao.service.PedidoConsultaService;
 import school.sptech.projeto_extensao.service.PedidoService;
 
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -28,12 +38,16 @@ class PedidoControllerTest {
     @Mock
     private PedidoService pedidoService;
 
+    @Mock
+    private PedidoConsultaService pedidoConsultaService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void configurar() {
-        PedidoController controller = new PedidoController(pedidoService);
+        PedidoController controller = new PedidoController(pedidoService, pedidoConsultaService);
         mockMvc = standaloneSetup(controller)
+                .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
                 .setControllerAdvice(new RestExceptionHandler())
                 .build();
     }
@@ -158,5 +172,33 @@ class PedidoControllerTest {
                                 """))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.mensagem").value("Pedido não encontrado."));
+    }
+
+    @Test
+    @DisplayName("Deve usar a listagem cacheada na paginação padrão")
+    void deveUsarListagemCacheadaNaPaginacaoPadrao() throws Exception {
+        PedidoResponseDto dto = new PedidoResponseDto(1, "Bolo", "Descrição", 10.0, true, null, null, null, null, null);
+        Mockito.when(pedidoConsultaService.listarPedidosPadrao())
+                .thenReturn(new PageImpl<>(List.of(dto), PageRequest.of(0, 10), 1));
+
+        mockMvc.perform(get("/pedidos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].produto").value("Bolo"));
+
+        Mockito.verify(pedidoConsultaService).listarPedidosPadrao();
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidos(any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("Deve consultar o banco em paginação diferente da padrão")
+    void deveConsultarBancoEmPaginacaoDiferente() throws Exception {
+        Mockito.when(pedidoConsultaService.listarPedidos(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 5), 0));
+
+        mockMvc.perform(get("/pedidos").param("page", "1").param("size", "5"))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(pedidoConsultaService).listarPedidos(any(Pageable.class));
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidosPadrao();
     }
 }

@@ -11,6 +11,7 @@ API REST do sistema de gerenciamento da doceria **Doces com Amor**, desenvolvida
 - MySQL
 - Swagger/OpenAPI
 - RabbitMQ
+- Redis (cache de consultas)
 
 ## Requisitos
 
@@ -46,6 +47,23 @@ SPRING_RABBITMQ_PORT
 SPRING_RABBITMQ_USERNAME
 SPRING_RABBITMQ_PASSWORD
 ```
+
+O cache de consultas do dashboard e da listagem inicial de pedidos usa Redis, configurável por:
+
+```text
+REDIS_HOST (padrão: localhost)
+REDIS_PORT (padrão: 6379)
+REDIS_PASSWORD (opcional)
+CACHE_TTL_SECONDS (padrão: 300)
+```
+
+Para subir um Redis local com Docker:
+
+```bash
+docker run -d --name redis-doces-com-amor -p 6379:6379 redis:7-alpine
+```
+
+Sem Redis disponível, a API continua funcionando e consulta o MySQL diretamente; a falha é registrada em log.
 
 ## Executando o projeto
 

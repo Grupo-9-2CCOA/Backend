@@ -1,5 +1,6 @@
 package school.sptech.projeto_extensao.service;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -61,6 +62,7 @@ public class PedidoService {
         return service.findAllByIsAtivoTrueAndDataPedidoBetween(dataInicio, dataFim, pageable);
     }
 
+    @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
     @Transactional
     public Pedido atualizarStatus(Integer id, Integer pagamentoId, Integer entregaId) {
         Pedido pedido = encontrarPorId(id);
@@ -114,6 +116,7 @@ public class PedidoService {
                 && (estado.equalsIgnoreCase("Entregue") || estado.equalsIgnoreCase("Cancelado"));
     }
 
+    @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
     @Transactional
     public Pedido cadastrar(Pedido pedido) {
         try {
@@ -128,6 +131,7 @@ public class PedidoService {
         }
     }
 
+    @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
     @Transactional
     public Pedido editar(Pedido pedido) {
         try {
@@ -166,6 +170,7 @@ public class PedidoService {
         }
     }
 
+    @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
     @Transactional
     public Integer deletar(Integer id) {
         try {

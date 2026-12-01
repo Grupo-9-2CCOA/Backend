@@ -1,5 +1,6 @@
 package school.sptech.projeto_extensao.service;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import school.sptech.projeto_extensao.dto.*;
 import school.sptech.projeto_extensao.dto.cliente.ClienteDto;
@@ -25,6 +26,7 @@ public class RelatorioService {
         this.pedidoRepository = pedidoRepository;
     }
 
+    @Cacheable(cacheNames = "relatorio", key = "#periodoFiltro.dataInicio + '|' + #periodoFiltro.dataFim + '|' + #periodoFiltro.minimoPedidosFidelizacao")
     public RelatorioDto relatorioVendas(PeriodoFiltroDto periodoFiltro) {
         LocalDateTime inicioPeriodo = periodoFiltro.getDataInicio();
         LocalDateTime fimPeriodo = periodoFiltro.getDataFim();

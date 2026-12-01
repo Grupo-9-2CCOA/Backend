@@ -21,6 +21,7 @@ import school.sptech.projeto_extensao.dto.pedido.PedidoRequestDto;
 import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
 import school.sptech.projeto_extensao.dto.pedido.PedidoStatusRequestDto;
 import school.sptech.projeto_extensao.model.Pedido;
+import school.sptech.projeto_extensao.service.PedidoConsultaService;
 import school.sptech.projeto_extensao.service.PedidoService;
 
 import java.time.LocalDateTime;
@@ -31,9 +32,11 @@ import java.time.LocalDateTime;
 public class PedidoController {
 
     public final PedidoService service;
+    private final PedidoConsultaService consultaService;
 
-    public PedidoController(PedidoService service) {
+    public PedidoController(PedidoService service, PedidoConsultaService consultaService) {
         this.service = service;
+        this.consultaService = consultaService;
     }
 
     @Operation(
@@ -55,11 +58,19 @@ public class PedidoController {
                     sort = "dataPedido"
             ) Pageable pageable
     ){
-        Page<Pedido> pedidos = service.listar(pageable);
+        Page<PedidoResponseDto> pedidos = isListagemPadrao(pageable)
+                ? consultaService.listarPedidosPadrao()
+                : consultaService.listarPedidos(pageable);
         if (pedidos.isEmpty()){
             return ResponseEntity.status(204).build();
         }
-        return ResponseEntity.status(200).body(PedidoMapper.toDto(pedidos));
+        return ResponseEntity.status(200).body(pedidos);
+    }
+
+    private boolean isListagemPadrao(Pageable pageable) {
+        return pageable.getPageNumber() == 0
+                && pageable.getPageSize() == 10
+                && pageable.getSort().equals(Sort.by(Sort.Direction.ASC, "dataPedido"));
     }
 
     @Operation(

@@ -1,8 +1,16 @@
 package school.sptech.projeto_extensao.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
+import school.sptech.projeto_extensao.dto.pedido.PedidosPadraoCacheDto;
+import school.sptech.projeto_extensao.mapper.PedidoMapper;
 import school.sptech.projeto_extensao.repository.PedidoRepository;
 
 import java.util.List;
@@ -10,14 +18,33 @@ import java.util.List;
 @Service
 public class PedidoConsultaService {
 
-    private final PedidoRepository pedidoRepository;
+    public static final Pageable PADRAO_PAGEABLE =
+            PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "dataPedido"));
 
-    public PedidoConsultaService(PedidoRepository pedidoRepository) {
+    private final PedidoRepository pedidoRepository;
+    private final PedidoListaCacheService pedidoListaCacheService;
+
+    public PedidoConsultaService(
+            PedidoRepository pedidoRepository,
+            PedidoListaCacheService pedidoListaCacheService
+    ) {
         this.pedidoRepository = pedidoRepository;
+        this.pedidoListaCacheService = pedidoListaCacheService;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public List<Integer> buscarPedidosIncompletosPorEndereco(Integer enderecoId) {
         return pedidoRepository.findIdsByEnderecoIdWithEntregaNot(enderecoId, 3);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PedidoResponseDto> listarPedidos(Pageable pageable) {
+        return PedidoMapper.toDto(pedidoRepository.findAllByIsAtivoTrue(pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PedidoResponseDto> listarPedidosPadrao() {
+        PedidosPadraoCacheDto cacheado = pedidoListaCacheService.buscarPadrao();
+        return new PageImpl<>(cacheado.getPedidos(), PADRAO_PAGEABLE, cacheado.getTotalElements());
     }
 }
