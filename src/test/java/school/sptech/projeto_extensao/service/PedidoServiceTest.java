@@ -414,14 +414,14 @@ class PedidoServiceTest {
     void naoDeveAlterarStatusDePedidoComEntregaEntregue() {
         Pedido pedidoTeste = new Pedido();
         pedidoTeste.setId(1);
-        pedidoTeste.setEntrega(new Entrega(3, "Entregue", null, null));
+        pedidoTeste.setEntrega(new Entrega(3, "Entregue", null));
         pedidoTeste.setPagamento(new Pagamento(2, "Pago", null, null));
 
         Mockito.when(pedido.findById(1)).thenReturn(Optional.ofNullable(pedidoTeste));
         Mockito.when(pagamentoRepository.findById(2))
                 .thenReturn(Optional.of(new Pagamento(2, "Pago", null, null)));
         Mockito.when(entregaRepository.findById(2))
-                .thenReturn(Optional.of(new Entrega(2, "Em trânsito", null, null)));
+                .thenReturn(Optional.of(new Entrega(2, "Em trânsito", null)));
 
         Assertions.assertThrows(
                 StatusPedidoInvalidoException.class,
@@ -594,7 +594,7 @@ class PedidoServiceTest {
     void devePreservarStatusDuranteEdicao() {
         LocalDateTime dataPedido = LocalDateTime.now().plusDays(2);
         Pagamento pagamentoAtual = new Pagamento(2, "Pago", null, null);
-        Entrega entregaAtual = new Entrega(2, "Em trânsito", null, null);
+        Entrega entregaAtual = new Entrega(2, "Em trânsito", null);
         Pedido pedidoExistente = new Pedido();
         pedidoExistente.setId(1);
         pedidoExistente.setDataPedido(dataPedido);
@@ -607,7 +607,7 @@ class PedidoServiceTest {
         alteracoes.setDataPedido(dataPedido);
         alteracoes.setIsAtivo(false);
         alteracoes.setPagamento(new Pagamento(1, "Pendente", null, null));
-        alteracoes.setEntrega(new Entrega(1, "Pendente", null, null));
+        alteracoes.setEntrega(new Entrega(1, "Pendente", null));
 
         Mockito.when(pedido.findById(1)).thenReturn(Optional.ofNullable(pedidoExistente));
         Mockito.when(pedido.save(pedidoExistente)).thenReturn(pedidoExistente);
@@ -627,10 +627,10 @@ class PedidoServiceTest {
         pedidoTeste.setIsAtivo(true);
         pedidoTeste.setIsReagendado(false);
         pedidoTeste.setPagamento(new Pagamento(1, "Pendente", null, null));
-        pedidoTeste.setEntrega(new Entrega(1, "Pendente", null, null));
+        pedidoTeste.setEntrega(new Entrega(1, "Pendente", null));
 
         Pagamento pagamentoPago = new Pagamento(2, "Pago", null, null);
-        Entrega entregaEmTransito = new Entrega(2, "Em trânsito", null, null);
+        Entrega entregaEmTransito = new Entrega(2, "Em trânsito", null);
 
         Mockito.when(pedido.findById(1)).thenReturn(Optional.ofNullable(pedidoTeste));
         Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(pagamentoPago));
@@ -652,7 +652,7 @@ class PedidoServiceTest {
     @DisplayName("Não deve criar histórico quando os status não mudarem")
     void naoDeveCriarHistoricoQuandoStatusNaoMudar() {
         Pagamento pagamentoPendente = new Pagamento(1, "Pendente", null, null);
-        Entrega entregaPendente = new Entrega(1, "Pendente", null, null);
+        Entrega entregaPendente = new Entrega(1, "Pendente", null);
         Pedido pedidoTeste = new Pedido();
         pedidoTeste.setId(1);
         pedidoTeste.setPagamento(pagamentoPendente);
@@ -679,7 +679,7 @@ class PedidoServiceTest {
         Mockito.when(pagamentoRepository.findById(3))
                 .thenReturn(Optional.of(new Pagamento(3, "Cancelado", null, null)));
         Mockito.when(entregaRepository.findById(1))
-                .thenReturn(Optional.of(new Entrega(1, "Pendente", null, null)));
+                .thenReturn(Optional.of(new Entrega(1, "Pendente", null)));
 
         Assertions.assertThrows(
                 StatusPedidoInvalidoException.class,
@@ -706,7 +706,7 @@ class PedidoServiceTest {
     @DisplayName("Deve atualizar somente o status de produção")
     void deveAtualizarSomenteStatusDeProducao() {
         Pagamento pagamentoAPagar = new Pagamento(1, "A pagar", null, null);
-        Entrega entregaAguardando = new Entrega(1, "Aguardando", null, null);
+        Entrega entregaAguardando = new Entrega(1, "Aguardando", null);
         Producao fazendo = new Producao(2, "Fazendo");
         Pedido pedidoTeste = new Pedido();
         pedidoTeste.setId(1);
@@ -736,12 +736,12 @@ class PedidoServiceTest {
         Pedido pedidoTeste = new Pedido();
         pedidoTeste.setId(1);
         pedidoTeste.setPagamento(new Pagamento(1, "A pagar", null, null));
-        pedidoTeste.setEntrega(new Entrega(1, "Aguardando", null, null));
+        pedidoTeste.setEntrega(new Entrega(1, "Aguardando", null));
         pedidoTeste.setProducao(feito);
 
         Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
         Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(new Pagamento(2, "Pago", null, null)));
-        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null, null)));
+        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null)));
         Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
 
         Pedido resultado = service.atualizarStatus(1, 2, 1);
@@ -755,13 +755,13 @@ class PedidoServiceTest {
     void naoDeveAlterarStatusDePedidoRetirado() {
         Pedido pedidoTeste = new Pedido();
         pedidoTeste.setId(1);
-        pedidoTeste.setEntrega(new Entrega(5, "Retirado", null, null));
+        pedidoTeste.setEntrega(new Entrega(5, "Retirado", null));
         pedidoTeste.setPagamento(new Pagamento(2, "Pago", null, null));
         pedidoTeste.setProducao(new Producao(3, "Feito"));
 
         Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
         Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(new Pagamento(2, "Pago", null, null)));
-        Mockito.when(entregaRepository.findById(5)).thenReturn(Optional.of(new Entrega(5, "Retirado", null, null)));
+        Mockito.when(entregaRepository.findById(5)).thenReturn(Optional.of(new Entrega(5, "Retirado", null)));
         Mockito.when(producaoRepository.findById(2)).thenReturn(Optional.of(new Producao(2, "Fazendo")));
 
         Assertions.assertThrows(
@@ -780,7 +780,7 @@ class PedidoServiceTest {
 
         Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
         Mockito.when(pagamentoRepository.findById(1)).thenReturn(Optional.of(new Pagamento(1, "A pagar", null, null)));
-        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null, null)));
+        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null)));
         Mockito.when(producaoRepository.findById(99)).thenReturn(Optional.empty());
 
         Assertions.assertThrows(

@@ -25,11 +25,8 @@ public class Entrega {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Schema(description = "Estado atual da entrega", example = "Pendente")
+    @Schema(description = "Estado atual da entrega", example = "Aguardando")
     private String estado;
-
-    @Schema(description = "Data em que a entrega foi realizada", example = "2026-04-06")
-    private LocalDate dataEntrega;
 
     @Schema(description = "Data da última modificação do status da entrega", example = "2026-04-06")
     private LocalDate dataModificacao;
