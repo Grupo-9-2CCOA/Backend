@@ -78,6 +78,28 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
             Pageable pageable
     );
 
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.isAtivo = true
+          AND (:situacao = 'TODOS'
+               OR (:situacao = 'EM_ABERTO' AND (p.entrega IS NULL OR p.entrega.id NOT IN :entregasFinaisIds))
+               OR (:situacao = 'FINALIZADOS' AND p.entrega.id IN :entregasFinaisIds))
+          AND (:producaoId IS NULL OR p.producao.id = :producaoId)
+          AND (:pagamentoId IS NULL OR p.pagamento.id = :pagamentoId)
+          AND (:dataInicio IS NULL OR p.dataPedido >= :dataInicio)
+          AND (:dataFim IS NULL OR p.dataPedido <= :dataFim)
+        """)
+    Page<Pedido> findComFiltros(
+            @Param("situacao") String situacao,
+            @Param("entregasFinaisIds") List<Integer> entregasFinaisIds,
+            @Param("producaoId") Integer producaoId,
+            @Param("pagamentoId") Integer pagamentoId,
+            @Param("dataInicio") LocalDateTime dataInicio,
+            @Param("dataFim") LocalDateTime dataFim,
+            Pageable pageable
+    );
+
     Page<Pedido> findByEnderecoId(Integer enderecoId, Pageable pageable);
 
     @Query("""

@@ -9,7 +9,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import school.sptech.projeto_extensao.model.Cliente;
 import school.sptech.projeto_extensao.model.Entrega;
+import school.sptech.projeto_extensao.model.Pagamento;
 import school.sptech.projeto_extensao.model.Pedido;
+import school.sptech.projeto_extensao.model.Producao;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -115,6 +117,58 @@ class PedidoRepositoryTest {
         assertEquals(1, pagina.getTotalPages());
         assertEquals(List.of(emAberto1.getId(), emAberto2.getId(), semEntrega.getId()),
                 pagina.getContent().stream().map(Pedido::getId).toList());
+    }
+
+    @Test
+    void deveFiltrarPorSituacaoProducaoPagamentoEData() {
+        Entrega aguardando = entityManager.persist(new Entrega(null, "Aguardando", null));
+        Entrega entregue = entityManager.persist(new Entrega(null, "Entregue", null));
+        Entrega retirado = entityManager.persist(new Entrega(null, "Retirado", null));
+        Producao aFazer = entityManager.persist(new Producao(null, "A fazer"));
+        Producao feito = entityManager.persist(new Producao(null, "Feito"));
+        Pagamento aPagar = entityManager.persist(new Pagamento(null, "A pagar", null, null));
+        Pagamento pago = entityManager.persist(new Pagamento(null, "Pago", null, null));
+        Cliente cliente = criarCliente("Cliente filtros");
+        List<Integer> finais = List.of(entregue.getId(), retirado.getId());
+
+        Pedido abertoAFazerAPagar = criarPedido(cliente, INICIO_PERIODO);
+        definirStatus(abertoAFazerAPagar, aguardando, aFazer, aPagar);
+        Pedido abertoFeitoPago = criarPedido(cliente, INICIO_PERIODO.plusDays(1));
+        definirStatus(abertoFeitoPago, aguardando, feito, pago);
+        Pedido entregueAPagar = criarPedido(cliente, INICIO_PERIODO.plusDays(2));
+        definirStatus(entregueAPagar, entregue, feito, aPagar);
+        Pedido retiradoPago = criarPedido(cliente, FORA_DO_PERIODO);
+        definirStatus(retiradoPago, retirado, feito, pago);
+        Pedido inativo = criarPedido(cliente, INICIO_PERIODO);
+        definirStatus(inativo, aguardando, aFazer, aPagar);
+        inativo.setIsAtivo(false);
+        entityManager.flush();
+        entityManager.clear();
+
+        PageRequest pagina = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "dataPedido"));
+
+        assertEquals(List.of(abertoAFazerAPagar.getId(), abertoFeitoPago.getId()),
+                ids(pedidoRepository.findComFiltros("EM_ABERTO", finais, null, null, null, null, pagina)));
+        assertEquals(List.of(retiradoPago.getId(), entregueAPagar.getId()),
+                ids(pedidoRepository.findComFiltros("FINALIZADOS", finais, null, null, null, null, pagina)));
+        assertEquals(4,
+                pedidoRepository.findComFiltros("TODOS", finais, null, null, null, null, pagina).getTotalElements());
+        assertEquals(List.of(abertoAFazerAPagar.getId()),
+                ids(pedidoRepository.findComFiltros("EM_ABERTO", finais, aFazer.getId(), null, null, null, pagina)));
+        assertEquals(List.of(entregueAPagar.getId()),
+                ids(pedidoRepository.findComFiltros("FINALIZADOS", finais, null, aPagar.getId(), null, null, pagina)));
+        assertEquals(List.of(abertoFeitoPago.getId(), entregueAPagar.getId()),
+                ids(pedidoRepository.findComFiltros("TODOS", finais, feito.getId(), null, INICIO_PERIODO, FIM_PERIODO, pagina)));
+    }
+
+    private List<Integer> ids(Page<Pedido> pagina) {
+        return pagina.getContent().stream().map(Pedido::getId).toList();
+    }
+
+    private void definirStatus(Pedido pedido, Entrega entrega, Producao producao, Pagamento pagamento) {
+        pedido.setEntrega(entrega);
+        pedido.setProducao(producao);
+        pedido.setPagamento(pagamento);
     }
 
     private void criarClienteComPedidos(String nome, int quantidadePedidos, boolean possuiPedidoNoPeriodo) {

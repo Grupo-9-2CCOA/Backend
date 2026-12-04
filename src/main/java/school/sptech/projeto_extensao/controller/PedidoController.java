@@ -20,6 +20,7 @@ import school.sptech.projeto_extensao.mapper.PedidoMapper;
 import school.sptech.projeto_extensao.dto.pedido.PedidoRequestDto;
 import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
 import school.sptech.projeto_extensao.dto.pedido.PedidoStatusRequestDto;
+import school.sptech.projeto_extensao.dto.pedido.SituacaoPedido;
 import school.sptech.projeto_extensao.model.Pedido;
 import school.sptech.projeto_extensao.service.PedidoConsultaService;
 import school.sptech.projeto_extensao.service.PedidoService;
@@ -41,7 +42,7 @@ public class PedidoController {
 
     @Operation(
             summary = "Lista de Pedidos",
-            description = "Retorna os pedidos ativos em aberto (sem Entregue e Retirado), paginados por data de entrega"
+            description = "Retorna os pedidos ativos em aberto (sem Entregue e Retirado), paginados por data de entrega. Filtros opcionais: situacao (EM_ABERTO, FINALIZADOS, TODOS), producaoId e pagamentoId"
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de pedidos com conteúdo",
@@ -56,11 +57,24 @@ public class PedidoController {
                     page = 0,
                     direction = Sort.Direction.ASC,
                     sort = "dataPedido"
-            ) Pageable pageable
+            ) Pageable pageable,
+            @RequestParam(required = false) SituacaoPedido situacao,
+            @RequestParam(required = false) Integer producaoId,
+            @RequestParam(required = false) Integer pagamentoId
     ){
-        Page<PedidoResponseDto> pedidos = isListagemPadrao(pageable)
-                ? consultaService.listarPedidosPadrao()
-                : consultaService.listarPedidos(pageable);
+        boolean semFiltros = (situacao == null || situacao == SituacaoPedido.EM_ABERTO)
+                && producaoId == null
+                && pagamentoId == null;
+        Page<PedidoResponseDto> pedidos;
+        if (!semFiltros) {
+            pedidos = consultaService.listarPedidosFiltrados(
+                    situacao == null ? SituacaoPedido.EM_ABERTO : situacao,
+                    producaoId, pagamentoId, null, null, pageable);
+        } else if (isListagemPadrao(pageable)) {
+            pedidos = consultaService.listarPedidosPadrao();
+        } else {
+            pedidos = consultaService.listarPedidos(pageable);
+        }
         if (pedidos.isEmpty()){
             return ResponseEntity.status(204).build();
         }
@@ -93,15 +107,25 @@ public class PedidoController {
                     page = 0,
                     direction = Sort.Direction.ASC,
                     sort = "dataPedido"
-            ) Pageable pageable){
+            ) Pageable pageable,
+            @RequestParam(required = false) SituacaoPedido situacao,
+            @RequestParam(required = false) Integer producaoId,
+            @RequestParam(required = false) Integer pagamentoId){
         if (dataInicio.isAfter(dataFim)){
             return ResponseEntity.status(404).build();
         }
-        Page<Pedido> pedidos = service.listarPorData(dataInicio, dataFim, pageable);
+        boolean semFiltros = (situacao == null || situacao == SituacaoPedido.TODOS)
+                && producaoId == null
+                && pagamentoId == null;
+        Page<PedidoResponseDto> pedidos = semFiltros
+                ? PedidoMapper.toDto(service.listarPorData(dataInicio, dataFim, pageable))
+                : consultaService.listarPedidosFiltrados(
+                        situacao == null ? SituacaoPedido.TODOS : situacao,
+                        producaoId, pagamentoId, dataInicio, dataFim, pageable);
         if (pedidos.isEmpty()){
             return ResponseEntity.status(204).build();
         }
-        return ResponseEntity.status(200).body(PedidoMapper.toDto(pedidos));
+        return ResponseEntity.status(200).body(pedidos);
     }
 
     @Operation(
