@@ -67,6 +67,17 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
 
     Page<Pedido> findAllByIsAtivoTrue(Pageable pageable);
 
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.isAtivo = true
+          AND (p.entrega IS NULL OR p.entrega.id NOT IN :entregasFinaisIds)
+        """)
+    Page<Pedido> findEmAbertoByIsAtivoTrue(
+            @Param("entregasFinaisIds") List<Integer> entregasFinaisIds,
+            Pageable pageable
+    );
+
     Page<Pedido> findByEnderecoId(Integer enderecoId, Pageable pageable);
 
     @Query("""

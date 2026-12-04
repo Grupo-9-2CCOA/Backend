@@ -4,7 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import school.sptech.projeto_extensao.model.Cliente;
+import school.sptech.projeto_extensao.model.Entrega;
 import school.sptech.projeto_extensao.model.Pedido;
 
 import java.time.LocalDateTime;
@@ -79,6 +83,38 @@ class PedidoRepositoryTest {
 
         assertEquals(1, cancelados.size());
         assertEquals(pedido.getId(), cancelados.get(0).getId());
+    }
+
+    @Test
+    void deveListarSomenteEmAbertoAntesDePaginar() {
+        Entrega aguardando = entityManager.persist(new Entrega(null, "Aguardando", null));
+        Entrega entregue = entityManager.persist(new Entrega(null, "Entregue", null));
+        Entrega retirado = entityManager.persist(new Entrega(null, "Retirado", null));
+        Cliente cliente = criarCliente("Cliente paginação");
+
+        for (int i = 0; i < 12; i++) {
+            Pedido finalizado = criarPedido(cliente, INICIO_PERIODO.plusHours(i));
+            finalizado.setEntrega(i % 2 == 0 ? entregue : retirado);
+        }
+        Pedido emAberto1 = criarPedido(cliente, FIM_PERIODO.plusDays(1));
+        emAberto1.setEntrega(aguardando);
+        Pedido emAberto2 = criarPedido(cliente, FIM_PERIODO.plusDays(2));
+        emAberto2.setEntrega(aguardando);
+        Pedido semEntrega = criarPedido(cliente, FIM_PERIODO.plusDays(3));
+        Pedido inativo = criarPedido(cliente, FIM_PERIODO.plusDays(4));
+        inativo.setEntrega(aguardando);
+        inativo.setIsAtivo(false);
+        entityManager.flush();
+        entityManager.clear();
+
+        Page<Pedido> pagina = pedidoRepository.findEmAbertoByIsAtivoTrue(
+                List.of(entregue.getId(), retirado.getId()),
+                PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "dataPedido")));
+
+        assertEquals(3, pagina.getTotalElements());
+        assertEquals(1, pagina.getTotalPages());
+        assertEquals(List.of(emAberto1.getId(), emAberto2.getId(), semEntrega.getId()),
+                pagina.getContent().stream().map(Pedido::getId).toList());
     }
 
     private void criarClienteComPedidos(String nome, int quantidadePedidos, boolean possuiPedidoNoPeriodo) {

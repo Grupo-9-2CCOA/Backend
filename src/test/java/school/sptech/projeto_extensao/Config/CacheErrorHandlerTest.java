@@ -87,13 +87,13 @@ class CacheErrorHandlerTest {
         Pedido pedido = new Pedido();
         pedido.setId(1);
         pedido.setProduto("Bolo");
-        when(pedidoRepository.findAllByIsAtivoTrue(any(Pageable.class)))
+        when(pedidoRepository.findEmAbertoByIsAtivoTrue(any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(pedido)));
 
         Page<PedidoResponseDto> resultado = pedidoConsultaService.listarPedidosPadrao();
 
         assertNotNull(resultado);
         assertEquals(1, resultado.getContent().size());
-        verify(pedidoRepository).findAllByIsAtivoTrue(any(Pageable.class));
+        verify(pedidoRepository).findEmAbertoByIsAtivoTrue(any(), any(Pageable.class));
     }
 }

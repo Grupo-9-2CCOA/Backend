@@ -42,7 +42,7 @@ public class PedidoConsultaService {
 
     @Transactional(readOnly = true)
     public Page<PedidoResponseDto> listarPedidos(Pageable pageable) {
-        return PedidoMapper.toDto(pedidoRepository.findAllByIsAtivoTrue(pageable));
+        return PedidoMapper.toDto(pedidoRepository.findEmAbertoByIsAtivoTrue(ENTREGAS_FINAIS_IDS, pageable));
     }
 
     @Transactional(readOnly = true)
