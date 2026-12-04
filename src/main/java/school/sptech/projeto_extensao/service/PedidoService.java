@@ -38,6 +38,7 @@ public class PedidoService {
     private final ProducaoRepository producaoRepository;
 
     public static final Integer PRODUCAO_INICIAL_ID = 1;
+    public static final Integer PRODUCAO_FEITO_ID = 3;
 
     public PedidoService(PedidoRepository service,
                          HistoricoPedidoRepository historico,
@@ -107,8 +108,16 @@ public class PedidoService {
             return pedido;
         }
 
-        if (statusTerminal(pedido.getEntrega()) || statusTerminal(pedido.getPagamento())) {
+        if (pedidoCancelado(pedido)) {
             throw new StatusPedidoInvalidoException("Pedido com status final não pode ser alterado.");
+        }
+
+        if (statusTerminal(pedido.getEntrega()) && (entregaAlterada || producaoAlterada)) {
+            throw new StatusPedidoInvalidoException("Pedido finalizado só pode ter o pagamento alterado.");
+        }
+
+        if (entregaAlterada && statusTerminal(entrega.getEstado())) {
+            producao = producaoRepository.findById(PRODUCAO_FEITO_ID).orElse(producao);
         }
 
         historico.save(PedidoMapper.toHistorico(pedido));
@@ -123,12 +132,13 @@ public class PedidoService {
         return estado != null && estado.equalsIgnoreCase("Cancelado");
     }
 
-    private boolean statusTerminal(Entrega entrega) {
-        return entrega != null && statusTerminal(entrega.getEstado());
+    private boolean pedidoCancelado(Pedido pedido) {
+        return (pedido.getEntrega() != null && statusCancelado(pedido.getEntrega().getEstado()))
+                || (pedido.getPagamento() != null && statusCancelado(pedido.getPagamento().getEstado()));
     }
 
-    private boolean statusTerminal(Pagamento pagamento) {
-        return pagamento != null && statusTerminal(pagamento.getEstado());
+    private boolean statusTerminal(Entrega entrega) {
+        return entrega != null && statusTerminal(entrega.getEstado());
     }
 
     private boolean statusTerminal(String estado) {

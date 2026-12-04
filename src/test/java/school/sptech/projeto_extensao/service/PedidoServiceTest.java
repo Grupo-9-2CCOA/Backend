@@ -792,6 +792,126 @@ class PedidoServiceTest {
     }
 
     @Test
+    @DisplayName("Deve permitir alterar só o pagamento de pedido entregue")
+    void devePermitirAlterarPagamentoDePedidoEntregue() {
+        Entrega entregue = new Entrega(3, "Entregue", null);
+        Producao feito = new Producao(3, "Feito");
+        Pagamento pago = new Pagamento(2, "Pago", null, null);
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(new Pagamento(1, "A pagar", null, null));
+        pedidoTeste.setEntrega(entregue);
+        pedidoTeste.setProducao(feito);
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(pago));
+        Mockito.when(entregaRepository.findById(3)).thenReturn(Optional.of(entregue));
+        Mockito.when(producaoRepository.findById(3)).thenReturn(Optional.of(feito));
+        Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
+
+        Pedido resultado = service.atualizarStatus(1, 2, 3, 3);
+
+        Assertions.assertSame(pago, resultado.getPagamento());
+        Assertions.assertSame(entregue, resultado.getEntrega());
+        Assertions.assertSame(feito, resultado.getProducao());
+        Mockito.verify(historico).save(Mockito.any(HistoricoPedido.class));
+        Mockito.verifyNoInteractions(producer);
+    }
+
+    @Test
+    @DisplayName("Não deve alterar a produção de pedido entregue")
+    void naoDeveAlterarProducaoDePedidoEntregue() {
+        Entrega entregue = new Entrega(3, "Entregue", null);
+        Pagamento pago = new Pagamento(2, "Pago", null, null);
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(pago);
+        pedidoTeste.setEntrega(entregue);
+        pedidoTeste.setProducao(new Producao(3, "Feito"));
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(pago));
+        Mockito.when(entregaRepository.findById(3)).thenReturn(Optional.of(entregue));
+        Mockito.when(producaoRepository.findById(1)).thenReturn(Optional.of(new Producao(1, "A fazer")));
+
+        Assertions.assertThrows(
+                StatusPedidoInvalidoException.class,
+                () -> service.atualizarStatus(1, 2, 3, 1)
+        );
+
+        Mockito.verify(pedido, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    @DisplayName("Ao marcar Entregue, a produção deve virar Feito")
+    void aoMarcarEntregueProducaoDeveVirarFeito() {
+        Pagamento aPagar = new Pagamento(1, "A pagar", null, null);
+        Entrega entregue = new Entrega(3, "Entregue", null);
+        Producao feito = new Producao(3, "Feito");
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(aPagar);
+        pedidoTeste.setEntrega(new Entrega(1, "Aguardando", null));
+        pedidoTeste.setProducao(new Producao(2, "Fazendo"));
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(1)).thenReturn(Optional.of(aPagar));
+        Mockito.when(entregaRepository.findById(3)).thenReturn(Optional.of(entregue));
+        Mockito.when(producaoRepository.findById(2)).thenReturn(Optional.of(new Producao(2, "Fazendo")));
+        Mockito.when(producaoRepository.findById(3)).thenReturn(Optional.of(feito));
+        Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
+
+        Pedido resultado = service.atualizarStatus(1, 1, 3, 2);
+
+        Assertions.assertSame(entregue, resultado.getEntrega());
+        Assertions.assertSame(feito, resultado.getProducao());
+    }
+
+    @Test
+    @DisplayName("Ao marcar Retirado sem producaoId, a produção deve virar Feito")
+    void aoMarcarRetiradoSemProducaoIdProducaoDeveVirarFeito() {
+        Pagamento pago = new Pagamento(2, "Pago", null, null);
+        Entrega retirado = new Entrega(5, "Retirado", null);
+        Producao feito = new Producao(3, "Feito");
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(pago);
+        pedidoTeste.setEntrega(new Entrega(1, "Aguardando", null));
+        pedidoTeste.setProducao(new Producao(1, "A fazer"));
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(pago));
+        Mockito.when(entregaRepository.findById(5)).thenReturn(Optional.of(retirado));
+        Mockito.when(producaoRepository.findById(3)).thenReturn(Optional.of(feito));
+        Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
+
+        Pedido resultado = service.atualizarStatus(1, 2, 5);
+
+        Assertions.assertSame(retirado, resultado.getEntrega());
+        Assertions.assertSame(feito, resultado.getProducao());
+    }
+
+    @Test
+    @DisplayName("Não deve alterar nem o pagamento de pedido cancelado")
+    void naoDeveAlterarPagamentoDePedidoCancelado() {
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(new Pagamento(3, "Cancelado", null, null));
+        pedidoTeste.setEntrega(new Entrega(4, "Cancelado", null));
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(new Pagamento(2, "Pago", null, null)));
+        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null)));
+
+        Assertions.assertThrows(
+                StatusPedidoInvalidoException.class,
+                () -> service.atualizarStatus(1, 2, 1)
+        );
+
+        Mockito.verify(pedido, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
     @DisplayName("Cadastro sem produção deve começar como A fazer")
     void cadastroSemProducaoDeveComecarComoAFazer() {
         Producao aFazer = new Producao(1, "A fazer");
