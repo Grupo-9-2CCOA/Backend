@@ -28,7 +28,7 @@ public class ClienteController {
         this.clienteService = clienteService;
     }
 
-    @Operation(summary = "Lista todos os clientes", description = "Retorna uma lista de clientes cadastrados")
+    @Operation(summary = "Lista todos os clientes", description = "Retorna os clientes ativos. O parâmetro opcional busca filtra por nome ou celular")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista retornada com sucesso"),
             @ApiResponse(responseCode = "204", description = "Nenhum cliente encontrado")
@@ -41,8 +41,11 @@ public class ClienteController {
                     page = 0,
                     direction = Sort.Direction.ASC,
                     sort = "nome"
-            ) Pageable pageable){
-        Page<Cliente> clientes = clienteService.listar(pageable);
+            ) Pageable pageable,
+            @RequestParam(required = false) String busca){
+        Page<Cliente> clientes = busca == null || busca.isBlank()
+                ? clienteService.listar(pageable)
+                : clienteService.listar(busca.trim(), pageable);
         if(clientes.isEmpty()){
             return ResponseEntity.status(204).build();
         }
@@ -63,8 +66,11 @@ public class ClienteController {
                     page = 0,
                     direction = Sort.Direction.ASC,
                     sort = "nome"
-            ) Pageable pageable) {
-        Page<Cliente> clientes = clienteService.listarInativos(pageable);
+            ) Pageable pageable,
+            @RequestParam(required = false) String busca) {
+        Page<Cliente> clientes = busca == null || busca.isBlank()
+                ? clienteService.listarInativos(pageable)
+                : clienteService.listarInativos(busca.trim(), pageable);
         if (clientes.isEmpty()) {
             return ResponseEntity.noContent().build();
         }

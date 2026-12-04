@@ -13,4 +13,8 @@ public interface ClienteRepository extends JpaRepository<Cliente, Integer> {
     Page<Cliente> findByIsAtivoTrueAndTelefoneContaining(String telefone, Pageable pageable);
 
     Page<Cliente> findByIsAtivoTrueAndNomeContainingIgnoreCaseOrIsAtivoTrueAndTelefoneContaining(String nome, String telefone, Pageable pageable);
+
+    Page<Cliente> findByIsAtivoFalseAndTelefoneContaining(String telefone, Pageable pageable);
+
+    Page<Cliente> findByIsAtivoFalseAndNomeContainingIgnoreCaseOrIsAtivoFalseAndTelefoneContaining(String nome, String telefone, Pageable pageable);
 }
