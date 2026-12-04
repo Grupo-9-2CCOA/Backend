@@ -24,9 +24,8 @@ public class ClienteService {
             return clienteRepository.findAllByIsAtivoTrue(pageable);
         }
 
-        String apenasNumeros = filtros.replaceAll("\\D", "");
-        if (!apenasNumeros.isBlank() && apenasNumeros.matches("\\d+")) {
-            return clienteRepository.findByIsAtivoTrueAndTelefoneContaining(apenasNumeros, pageable);
+        if (ehBuscaPorTelefone(filtros)) {
+            return clienteRepository.findByIsAtivoTrueAndTelefoneContaining(filtros.replaceAll("\\D", ""), pageable);
         } else {
             return clienteRepository.findByIsAtivoTrueAndNomeContainingIgnoreCaseOrIsAtivoTrueAndTelefoneContaining(filtros, filtros, pageable);
         }
@@ -34,6 +33,21 @@ public class ClienteService {
 
     public Page<Cliente> listarInativos(Pageable pageable) {
         return clienteRepository.findAllByIsAtivoFalse(pageable);
+    }
+
+    public Page<Cliente> listarInativos(String filtros, Pageable pageable) {
+        if (filtros == null || filtros.isBlank()) {
+            return clienteRepository.findAllByIsAtivoFalse(pageable);
+        }
+
+        if (ehBuscaPorTelefone(filtros)) {
+            return clienteRepository.findByIsAtivoFalseAndTelefoneContaining(filtros.replaceAll("\\D", ""), pageable);
+        }
+        return clienteRepository.findByIsAtivoFalseAndNomeContainingIgnoreCaseOrIsAtivoFalseAndTelefoneContaining(filtros, filtros, pageable);
+    }
+
+    private boolean ehBuscaPorTelefone(String filtros) {
+        return !filtros.replaceAll("\\D", "").isEmpty() && !filtros.matches(".*\\p{L}.*");
     }
 
     public Cliente findById(Integer id){

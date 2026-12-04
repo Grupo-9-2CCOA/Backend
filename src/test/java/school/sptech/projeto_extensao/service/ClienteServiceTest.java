@@ -289,4 +289,49 @@ class ClienteServiceTest {
         Assertions.assertEquals(1, lista.getContent().size());
         Mockito.verify(repository, Mockito.times(1)).findByIsAtivoTrueAndNomeContainingIgnoreCaseOrIsAtivoTrueAndTelefoneContaining("Carlos", "Carlos", PageRequest.of(0, 10));
     }
+
+    @Test
+    @DisplayName("Busca com letras e números deve procurar pelo nome")
+    void buscaComLetrasENumerosDeveProcurarPeloNome() {
+        Page pageMock = new PageImpl<>(List.of(new Cliente(3, "Cliente Editado 1", null, "11988887777", true)));
+        Mockito.when(repository.findByIsAtivoTrueAndNomeContainingIgnoreCaseOrIsAtivoTrueAndTelefoneContaining("Editado 1", "Editado 1", PageRequest.of(0, 10))).thenReturn(pageMock);
+
+        Page<Cliente> lista = service.listar("Editado 1", PageRequest.of(0, 10));
+
+        Assertions.assertEquals(1, lista.getContent().size());
+        Mockito.verify(repository, Mockito.never()).findByIsAtivoTrueAndTelefoneContaining(Mockito.any(), Mockito.any());
+    }
+
+    @Test
+    @DisplayName("Celular formatado deve buscar só pelos dígitos")
+    void celularFormatadoDeveBuscarPelosDigitos() {
+        Page pageMock = new PageImpl<>(List.of(new Cliente(4, "Ana", null, "11999990001", true)));
+        Mockito.when(repository.findByIsAtivoTrueAndTelefoneContaining("1199999", PageRequest.of(0, 10))).thenReturn(pageMock);
+
+        Page<Cliente> lista = service.listar("(11) 99999", PageRequest.of(0, 10));
+
+        Assertions.assertEquals(1, lista.getContent().size());
+    }
+
+    @Test
+    @DisplayName("Busca de inativos deve usar as consultas de inativos")
+    void buscaDeInativosDeveUsarConsultasDeInativos() {
+        Page pageMock = new PageImpl<>(List.of(new Cliente(5, "Bruno", null, "11999990002", false)));
+        Mockito.when(repository.findByIsAtivoFalseAndNomeContainingIgnoreCaseOrIsAtivoFalseAndTelefoneContaining("Bruno", "Bruno", PageRequest.of(0, 10))).thenReturn(pageMock);
+        Mockito.when(repository.findByIsAtivoFalseAndTelefoneContaining("1199999", PageRequest.of(0, 10))).thenReturn(pageMock);
+
+        Assertions.assertEquals(1, service.listarInativos("Bruno", PageRequest.of(0, 10)).getContent().size());
+        Assertions.assertEquals(1, service.listarInativos("11 99999", PageRequest.of(0, 10)).getContent().size());
+        Mockito.verify(repository, Mockito.never()).findAllByIsAtivoTrue(Mockito.any());
+    }
+
+    @Test
+    @DisplayName("Busca de inativos vazia deve listar todos os inativos")
+    void buscaDeInativosVaziaDeveListarTodos() {
+        Mockito.when(repository.findAllByIsAtivoFalse(PageRequest.of(0, 10))).thenReturn(new PageImpl<>(List.of()));
+
+        service.listarInativos("  ", PageRequest.of(0, 10));
+
+        Mockito.verify(repository).findAllByIsAtivoFalse(PageRequest.of(0, 10));
+    }
 }
