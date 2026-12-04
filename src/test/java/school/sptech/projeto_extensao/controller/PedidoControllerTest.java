@@ -17,13 +17,17 @@ import school.sptech.projeto_extensao.exception.EntidadeNaoEncontradaException;
 import school.sptech.projeto_extensao.exception.RestExceptionHandler;
 import school.sptech.projeto_extensao.exception.StatusPedidoInvalidoException;
 import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
+import school.sptech.projeto_extensao.dto.pedido.SituacaoPedido;
 import school.sptech.projeto_extensao.model.Pedido;
 import school.sptech.projeto_extensao.service.PedidoConsultaService;
 import school.sptech.projeto_extensao.service.PedidoService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -220,5 +224,83 @@ class PedidoControllerTest {
 
         Mockito.verify(pedidoConsultaService).listarPedidos(any(Pageable.class));
         Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidosPadrao();
+    }
+
+    @Test
+    @DisplayName("Deve consultar com filtros quando produção ou pagamento forem informados")
+    void deveConsultarComFiltrosNaListagem() throws Exception {
+        PedidoResponseDto dto = new PedidoResponseDto(1, "Bolo", "Descrição", 10.0, true, null, null, null, null, null);
+        Mockito.when(pedidoConsultaService.listarPedidosFiltrados(
+                        eq(SituacaoPedido.EM_ABERTO), eq(1), eq(2), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(dto), PageRequest.of(0, 10), 1));
+
+        mockMvc.perform(get("/pedidos").param("producaoId", "1").param("pagamentoId", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].produto").value("Bolo"));
+
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidosPadrao();
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidos(any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("Situação EM_ABERTO sem outros filtros deve manter a listagem cacheada")
+    void situacaoEmAbertoDeveManterListagemCacheada() throws Exception {
+        Mockito.when(pedidoConsultaService.listarPedidosPadrao())
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+        mockMvc.perform(get("/pedidos").param("situacao", "EM_ABERTO"))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(pedidoConsultaService).listarPedidosPadrao();
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidosFiltrados(
+                any(), any(), any(), any(), any(), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("Deve listar finalizados quando a situação for FINALIZADOS")
+    void deveListarFinalizados() throws Exception {
+        Mockito.when(pedidoConsultaService.listarPedidosFiltrados(
+                        eq(SituacaoPedido.FINALIZADOS), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+        mockMvc.perform(get("/pedidos").param("situacao", "FINALIZADOS"))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidosPadrao();
+    }
+
+    @Test
+    @DisplayName("Listagem por data sem filtros deve manter o comportamento atual")
+    void listagemPorDataSemFiltrosDeveManterComportamento() throws Exception {
+        Mockito.when(pedidoService.listarPorData(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+        mockMvc.perform(get("/pedidos/listarData")
+                        .param("dataInicio", "2026-12-10T00:00:00")
+                        .param("dataFim", "2026-12-10T23:59:59"))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(pedidoService).listarPorData(any(), any(), any(Pageable.class));
+        Mockito.verify(pedidoConsultaService, Mockito.never()).listarPedidosFiltrados(
+                any(), any(), any(), any(), any(), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("Listagem por data com filtros deve repassar o período")
+    void listagemPorDataComFiltrosDeveRepassarPeriodo() throws Exception {
+        LocalDateTime inicio = LocalDateTime.of(2026, 12, 10, 0, 0);
+        LocalDateTime fim = LocalDateTime.of(2026, 12, 10, 23, 59, 59);
+        Mockito.when(pedidoConsultaService.listarPedidosFiltrados(
+                        eq(SituacaoPedido.EM_ABERTO), eq(2), isNull(), eq(inicio), eq(fim), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+        mockMvc.perform(get("/pedidos/listarData")
+                        .param("dataInicio", "2026-12-10T00:00:00")
+                        .param("dataFim", "2026-12-10T23:59:59")
+                        .param("situacao", "EM_ABERTO")
+                        .param("producaoId", "2"))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(pedidoService, Mockito.never()).listarPorData(any(), any(), any(Pageable.class));
     }
 }

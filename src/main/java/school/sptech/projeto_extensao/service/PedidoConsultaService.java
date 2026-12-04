@@ -10,9 +10,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
 import school.sptech.projeto_extensao.dto.pedido.PedidosPadraoCacheDto;
+import school.sptech.projeto_extensao.dto.pedido.SituacaoPedido;
 import school.sptech.projeto_extensao.mapper.PedidoMapper;
 import school.sptech.projeto_extensao.repository.PedidoRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -43,6 +45,19 @@ public class PedidoConsultaService {
     @Transactional(readOnly = true)
     public Page<PedidoResponseDto> listarPedidos(Pageable pageable) {
         return PedidoMapper.toDto(pedidoRepository.findEmAbertoByIsAtivoTrue(ENTREGAS_FINAIS_IDS, pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PedidoResponseDto> listarPedidosFiltrados(
+            SituacaoPedido situacao,
+            Integer producaoId,
+            Integer pagamentoId,
+            LocalDateTime dataInicio,
+            LocalDateTime dataFim,
+            Pageable pageable
+    ) {
+        return PedidoMapper.toDto(pedidoRepository.findComFiltros(
+                situacao.name(), ENTREGAS_FINAIS_IDS, producaoId, pagamentoId, dataInicio, dataFim, pageable));
     }
 
     @Transactional(readOnly = true)
