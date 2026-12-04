@@ -14,12 +14,14 @@ import school.sptech.projeto_extensao.model.Endereco;
 import school.sptech.projeto_extensao.model.Entrega;
 import school.sptech.projeto_extensao.model.Pagamento;
 import school.sptech.projeto_extensao.model.Pedido;
+import school.sptech.projeto_extensao.model.Producao;
 import school.sptech.projeto_extensao.repository.ClienteRepository;
 import school.sptech.projeto_extensao.repository.EnderecoRepository;
 import school.sptech.projeto_extensao.repository.EntregaRepository;
 import school.sptech.projeto_extensao.repository.HistoricoPedidoRepository;
 import school.sptech.projeto_extensao.repository.PagamentoRepository;
 import school.sptech.projeto_extensao.repository.PedidoRepository;
+import school.sptech.projeto_extensao.repository.ProducaoRepository;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -33,6 +35,9 @@ public class PedidoService {
     private final EntregaRepository entregaRepository;
     private final ClienteRepository clienteRepository;
     private final EnderecoRepository enderecoRepository;
+    private final ProducaoRepository producaoRepository;
+
+    public static final Integer PRODUCAO_INICIAL_ID = 1;
 
     public PedidoService(PedidoRepository service,
                          HistoricoPedidoRepository historico,
@@ -40,7 +45,8 @@ public class PedidoService {
                          PagamentoRepository pagamentoRepository,
                          EntregaRepository entregaRepository,
                          ClienteRepository clienteRepository,
-                         EnderecoRepository enderecoRepository) {
+                         EnderecoRepository enderecoRepository,
+                         ProducaoRepository producaoRepository) {
         this.service = service;
         this.historico = historico;
         this.producer = producer;
@@ -48,6 +54,7 @@ public class PedidoService {
         this.entregaRepository = entregaRepository;
         this.clienteRepository = clienteRepository;
         this.enderecoRepository = enderecoRepository;
+        this.producaoRepository = producaoRepository;
     }
 
     public Page<Pedido> listar(Pageable pageable) {
@@ -65,6 +72,12 @@ public class PedidoService {
     @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
     @Transactional
     public Pedido atualizarStatus(Integer id, Integer pagamentoId, Integer entregaId) {
+        return atualizarStatus(id, pagamentoId, entregaId, null);
+    }
+
+    @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
+    @Transactional
+    public Pedido atualizarStatus(Integer id, Integer pagamentoId, Integer entregaId, Integer producaoId) {
         Pedido pedido = encontrarPorId(id);
         if (pedido == null) {
             throw new EntidadeNaoEncontradaException("Pedido não encontrado.");
@@ -74,6 +87,10 @@ public class PedidoService {
                 .orElseThrow(() -> new EntidadeNaoEncontradaException("Status de pagamento não encontrado."));
         Entrega entrega = entregaRepository.findById(entregaId)
                 .orElseThrow(() -> new EntidadeNaoEncontradaException("Status de entrega não encontrado."));
+        Producao producao = producaoId == null
+                ? pedido.getProducao()
+                : producaoRepository.findById(producaoId)
+                        .orElseThrow(() -> new EntidadeNaoEncontradaException("Status de produção não encontrado."));
 
         if (statusCancelado(pagamento.getEstado()) || statusCancelado(entrega.getEstado())) {
             throw new StatusPedidoInvalidoException("Utilize o cancelamento do pedido para aplicar o status Cancelado.");
@@ -83,8 +100,10 @@ public class PedidoService {
                 || !Objects.equals(pedido.getPagamento().getId(), pagamentoId);
         boolean entregaAlterada = pedido.getEntrega() == null
                 || !Objects.equals(pedido.getEntrega().getId(), entregaId);
+        boolean producaoAlterada = producaoId != null && (pedido.getProducao() == null
+                || !Objects.equals(pedido.getProducao().getId(), producaoId));
 
-        if (!pagamentoAlterado && !entregaAlterada) {
+        if (!pagamentoAlterado && !entregaAlterada && !producaoAlterada) {
             return pedido;
         }
 
@@ -95,6 +114,7 @@ public class PedidoService {
         historico.save(PedidoMapper.toHistorico(pedido));
         pedido.setPagamento(pagamento);
         pedido.setEntrega(entrega);
+        pedido.setProducao(producao);
         pedido.setDataModificacao(LocalDateTime.now());
         return service.save(pedido);
     }
@@ -113,7 +133,9 @@ public class PedidoService {
 
     private boolean statusTerminal(String estado) {
         return estado != null
-                && (estado.equalsIgnoreCase("Entregue") || estado.equalsIgnoreCase("Cancelado"));
+                && (estado.equalsIgnoreCase("Entregue")
+                || estado.equalsIgnoreCase("Retirado")
+                || estado.equalsIgnoreCase("Cancelado"));
     }
 
     @CacheEvict(cacheNames = {"relatorio", "pedidos"}, allEntries = true)
@@ -121,6 +143,7 @@ public class PedidoService {
     public Pedido cadastrar(Pedido pedido) {
         try {
             validarEntidadesAtivas(pedido);
+            definirProducao(pedido);
             Pedido salvo = service.save(pedido);
             producer.publicarCriacao(salvo);
             return salvo;
@@ -205,6 +228,15 @@ public class PedidoService {
         }
         pedido.setEventoGoogleCalendarId(eventoGoogleCalendarId);
         service.save(pedido);
+    }
+
+    private void definirProducao(Pedido pedido) {
+        if (pedido.getProducao() != null && pedido.getProducao().getId() != null) {
+            pedido.setProducao(producaoRepository.findById(pedido.getProducao().getId())
+                    .orElseThrow(() -> new EntidadeNaoEncontradaException("Status de produção não encontrado.")));
+            return;
+        }
+        pedido.setProducao(producaoRepository.findById(PRODUCAO_INICIAL_ID).orElse(null));
     }
 
     private void validarEntidadesAtivas(Pedido pedido) {

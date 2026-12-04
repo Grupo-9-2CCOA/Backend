@@ -8,6 +8,7 @@ import school.sptech.projeto_extensao.model.Cliente;
 import school.sptech.projeto_extensao.model.Endereco;
 import school.sptech.projeto_extensao.model.Entrega;
 import school.sptech.projeto_extensao.model.Pagamento;
+import school.sptech.projeto_extensao.model.Producao;
 import java.time.LocalDateTime;
 
 @NoArgsConstructor
@@ -26,6 +27,7 @@ public class PedidoResponseDto {
     private Cliente cliente;
     private Endereco endereco;
     private String linkEvento;
+    private Producao producao;
 
     public PedidoResponseDto(Integer id, String produto, String descricao, Double valor, Boolean isAtivo, LocalDateTime dataPedido, Entrega entrega, Pagamento pagamento, Cliente cliente, Endereco endereco) {
         this.id = id;
@@ -38,5 +40,10 @@ public class PedidoResponseDto {
         this.pagamento = pagamento;
         this.cliente = cliente;
         this.endereco = endereco;
+    }
+
+    public PedidoResponseDto(Integer id, String produto, String descricao, Double valor, Boolean isAtivo, LocalDateTime dataPedido, Entrega entrega, Pagamento pagamento, Cliente cliente, Endereco endereco, String linkEvento) {
+        this(id, produto, descricao, valor, isAtivo, dataPedido, entrega, pagamento, cliente, endereco);
+        this.linkEvento = linkEvento;
     }
 }

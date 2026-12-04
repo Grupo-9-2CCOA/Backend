@@ -11,6 +11,7 @@ import school.sptech.projeto_extensao.model.Cliente;
 import school.sptech.projeto_extensao.model.Endereco;
 import school.sptech.projeto_extensao.model.Entrega;
 import school.sptech.projeto_extensao.model.Pagamento;
+import school.sptech.projeto_extensao.model.Producao;
 
 import java.time.LocalDateTime;
 
@@ -47,6 +48,8 @@ public class PedidoRequestDto {
     private Endereco endereco;
 
     private String eventoGoogleCalendarId;
+
+    private Producao producao;
 
     public PedidoRequestDto(String produto, String descricao, Double valor,
                             LocalDateTime dataPedido, Entrega entrega, Pagamento pagamento,

@@ -20,6 +20,7 @@ import school.sptech.projeto_extensao.repository.EntregaRepository;
 import school.sptech.projeto_extensao.repository.HistoricoPedidoRepository;
 import school.sptech.projeto_extensao.repository.PagamentoRepository;
 import school.sptech.projeto_extensao.repository.PedidoRepository;
+import school.sptech.projeto_extensao.repository.ProducaoRepository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -50,6 +51,9 @@ class PedidoServiceTest {
 
     @Mock
     private EnderecoRepository enderecoRepository;
+
+    @Mock
+    private ProducaoRepository producaoRepository;
 
     @InjectMocks
     private PedidoService service;
@@ -696,5 +700,110 @@ class PedidoServiceTest {
         );
 
         Mockito.verifyNoInteractions(pagamentoRepository, entregaRepository);
+    }
+
+    @Test
+    @DisplayName("Deve atualizar somente o status de produção")
+    void deveAtualizarSomenteStatusDeProducao() {
+        Pagamento pagamentoAPagar = new Pagamento(1, "A pagar", null, null);
+        Entrega entregaAguardando = new Entrega(1, "Aguardando", null, null);
+        Producao fazendo = new Producao(2, "Fazendo");
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(pagamentoAPagar);
+        pedidoTeste.setEntrega(entregaAguardando);
+        pedidoTeste.setProducao(new Producao(1, "A fazer"));
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(1)).thenReturn(Optional.of(pagamentoAPagar));
+        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(entregaAguardando));
+        Mockito.when(producaoRepository.findById(2)).thenReturn(Optional.of(fazendo));
+        Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
+
+        Pedido resultado = service.atualizarStatus(1, 1, 1, 2);
+
+        Assertions.assertSame(fazendo, resultado.getProducao());
+        Assertions.assertSame(pagamentoAPagar, resultado.getPagamento());
+        Assertions.assertSame(entregaAguardando, resultado.getEntrega());
+        Mockito.verify(historico).save(Mockito.any(HistoricoPedido.class));
+        Mockito.verifyNoInteractions(producer);
+    }
+
+    @Test
+    @DisplayName("Sem producaoId, deve manter o status de produção atual")
+    void deveManterProducaoQuandoNaoInformada() {
+        Producao feito = new Producao(3, "Feito");
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setPagamento(new Pagamento(1, "A pagar", null, null));
+        pedidoTeste.setEntrega(new Entrega(1, "Aguardando", null, null));
+        pedidoTeste.setProducao(feito);
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(new Pagamento(2, "Pago", null, null)));
+        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null, null)));
+        Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
+
+        Pedido resultado = service.atualizarStatus(1, 2, 1);
+
+        Assertions.assertSame(feito, resultado.getProducao());
+        Mockito.verifyNoInteractions(producaoRepository);
+    }
+
+    @Test
+    @DisplayName("Não deve alterar status de pedido já retirado")
+    void naoDeveAlterarStatusDePedidoRetirado() {
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+        pedidoTeste.setEntrega(new Entrega(5, "Retirado", null, null));
+        pedidoTeste.setPagamento(new Pagamento(2, "Pago", null, null));
+        pedidoTeste.setProducao(new Producao(3, "Feito"));
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(2)).thenReturn(Optional.of(new Pagamento(2, "Pago", null, null)));
+        Mockito.when(entregaRepository.findById(5)).thenReturn(Optional.of(new Entrega(5, "Retirado", null, null)));
+        Mockito.when(producaoRepository.findById(2)).thenReturn(Optional.of(new Producao(2, "Fazendo")));
+
+        Assertions.assertThrows(
+                StatusPedidoInvalidoException.class,
+                () -> service.atualizarStatus(1, 2, 5, 2)
+        );
+
+        Mockito.verify(pedido, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    @DisplayName("Deve rejeitar status de produção inexistente")
+    void deveRejeitarProducaoInexistente() {
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setId(1);
+
+        Mockito.when(pedido.findById(1)).thenReturn(Optional.of(pedidoTeste));
+        Mockito.when(pagamentoRepository.findById(1)).thenReturn(Optional.of(new Pagamento(1, "A pagar", null, null)));
+        Mockito.when(entregaRepository.findById(1)).thenReturn(Optional.of(new Entrega(1, "Aguardando", null, null)));
+        Mockito.when(producaoRepository.findById(99)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(
+                EntidadeNaoEncontradaException.class,
+                () -> service.atualizarStatus(1, 1, 1, 99)
+        );
+
+        Mockito.verify(pedido, Mockito.never()).save(Mockito.any());
+    }
+
+    @Test
+    @DisplayName("Cadastro sem produção deve começar como A fazer")
+    void cadastroSemProducaoDeveComecarComoAFazer() {
+        Producao aFazer = new Producao(1, "A fazer");
+        Pedido pedidoTeste = new Pedido();
+        pedidoTeste.setProduto("Bolo");
+
+        Mockito.when(producaoRepository.findById(1)).thenReturn(Optional.of(aFazer));
+        Mockito.when(pedido.save(pedidoTeste)).thenReturn(pedidoTeste);
+
+        Pedido retorno = service.cadastrar(pedidoTeste);
+
+        Assertions.assertSame(aFazer, retorno.getProducao());
+        Mockito.verify(producer).publicarCriacao(pedidoTeste);
     }
 }

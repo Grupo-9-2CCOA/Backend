@@ -118,6 +118,26 @@ class PedidoControllerTest {
     }
 
     @Test
+    @DisplayName("Deve repassar o status de produção quando informado")
+    void deveAtualizarStatusComProducao() throws Exception {
+        Pedido pedido = new Pedido();
+        pedido.setId(1);
+        Mockito.when(pedidoService.atualizarStatus(1, 2, 2, 3)).thenReturn(pedido);
+
+        mockMvc.perform(patch("/pedidos/1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "pagamentoId": 2,
+                                  "entregaId": 2,
+                                  "producaoId": 3
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
     @DisplayName("Deve retornar 400 quando os status não forem informados")
     void deveRejeitarStatusNaoInformados() throws Exception {
         mockMvc.perform(patch("/pedidos/1/status")

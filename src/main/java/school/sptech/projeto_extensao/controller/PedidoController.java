@@ -161,7 +161,7 @@ public class PedidoController {
 
     @Operation(
             summary = "Atualização dos status do Pedido",
-            description = "Atualiza somente os status de pagamento e entrega de um Pedido ativo"
+            description = "Atualiza somente os status de pagamento, entrega e produção de um Pedido ativo"
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Status atualizados com sucesso",
@@ -173,7 +173,9 @@ public class PedidoController {
     public ResponseEntity<PedidoResponseDto> atualizarStatus(
             @PathVariable Integer id,
             @Valid @RequestBody PedidoStatusRequestDto dto) {
-        Pedido pedido = service.atualizarStatus(id, dto.getPagamentoId(), dto.getEntregaId());
+        Pedido pedido = dto.getProducaoId() == null
+                ? service.atualizarStatus(id, dto.getPagamentoId(), dto.getEntregaId())
+                : service.atualizarStatus(id, dto.getPagamentoId(), dto.getEntregaId(), dto.getProducaoId());
         return ResponseEntity.ok(PedidoMapper.toDto(pedido));
     }
 

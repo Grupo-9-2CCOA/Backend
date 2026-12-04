@@ -16,12 +16,14 @@ import school.sptech.projeto_extensao.exception.EntidadeNaoEncontradaException;
 import school.sptech.projeto_extensao.model.Entrega;
 import school.sptech.projeto_extensao.model.Pagamento;
 import school.sptech.projeto_extensao.model.Pedido;
+import school.sptech.projeto_extensao.model.Producao;
 import school.sptech.projeto_extensao.repository.ClienteRepository;
 import school.sptech.projeto_extensao.repository.EnderecoRepository;
 import school.sptech.projeto_extensao.repository.EntregaRepository;
 import school.sptech.projeto_extensao.repository.HistoricoPedidoRepository;
 import school.sptech.projeto_extensao.repository.PagamentoRepository;
 import school.sptech.projeto_extensao.repository.PedidoRepository;
+import school.sptech.projeto_extensao.repository.ProducaoRepository;
 
 import java.util.Optional;
 
@@ -71,15 +73,22 @@ class PedidoServiceCacheEvictTest {
         }
 
         @Bean
+        ProducaoRepository producaoRepository() {
+            return Mockito.mock(ProducaoRepository.class);
+        }
+
+        @Bean
         PedidoService pedidoService(PedidoRepository pedidoRepository,
                                     HistoricoPedidoRepository historicoPedidoRepository,
                                     PedidoProducer pedidoProducer,
                                     PagamentoRepository pagamentoRepository,
                                     EntregaRepository entregaRepository,
                                     ClienteRepository clienteRepository,
-                                    EnderecoRepository enderecoRepository) {
+                                    EnderecoRepository enderecoRepository,
+                                    ProducaoRepository producaoRepository) {
             return new PedidoService(pedidoRepository, historicoPedidoRepository, pedidoProducer,
-                    pagamentoRepository, entregaRepository, clienteRepository, enderecoRepository);
+                    pagamentoRepository, entregaRepository, clienteRepository, enderecoRepository,
+                    producaoRepository);
         }
     }
 
@@ -94,6 +103,9 @@ class PedidoServiceCacheEvictTest {
 
     @Autowired
     private EntregaRepository entregaRepository;
+
+    @Autowired
+    private ProducaoRepository producaoRepository;
 
     @Autowired
     private CacheManager cacheManager;
@@ -151,6 +163,23 @@ class PedidoServiceCacheEvictTest {
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
 
         pedidoService.atualizarStatus(1, 2, 2);
+
+        assertCachesVazios();
+    }
+
+    @Test
+    @DisplayName("Deve invalidar caches após alteração do status de produção")
+    void deveInvalidarCachesAposAlteracaoDeProducao() {
+        Pedido pedido = pedido(1);
+        pedido.setPagamento(status(1, "A pagar"));
+        pedido.setEntrega(statusEntrega(1, "Aguardando"));
+        when(pedidoRepository.findById(1)).thenReturn(Optional.of(pedido));
+        when(pagamentoRepository.findById(1)).thenReturn(Optional.of(status(1, "A pagar")));
+        when(entregaRepository.findById(1)).thenReturn(Optional.of(statusEntrega(1, "Aguardando")));
+        when(producaoRepository.findById(2)).thenReturn(Optional.of(new Producao(2, "Fazendo")));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        pedidoService.atualizarStatus(1, 1, 1, 2);
 
         assertCachesVazios();
     }
