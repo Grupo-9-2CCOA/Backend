@@ -42,4 +42,18 @@ public class HistoricoPedido {
     private Pagamento statusPagamento;
 
     private LocalDateTime dataCriacao;
+
+    @ManyToOne
+    @JoinColumn(name = "status_producao")
+    private Producao statusProducao;
+
+    public HistoricoPedido(Integer id, Pedido idPedido, Cliente idCliente, Entrega statusEntrega,
+                           Pagamento statusPagamento, LocalDateTime dataCriacao) {
+        this.id = id;
+        this.idPedido = idPedido;
+        this.idCliente = idCliente;
+        this.statusEntrega = statusEntrega;
+        this.statusPagamento = statusPagamento;
+        this.dataCriacao = dataCriacao;
+    }
 }

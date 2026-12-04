@@ -81,5 +81,17 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
             @Param("entregueId") Integer entregueId
     );
 
+    @Query("""
+        SELECT p.id
+        FROM Pedido p
+        WHERE p.endereco.id = :enderecoId
+          AND (p.isAtivo IS NULL OR p.isAtivo = true)
+          AND (p.entrega IS NULL OR p.entrega.id NOT IN :entregasFinaisIds)
+        """)
+    List<Integer> findIdsByEnderecoIdWithEntregaNotIn(
+            @Param("enderecoId") Integer enderecoId,
+            @Param("entregasFinaisIds") List<Integer> entregasFinaisIds
+    );
+
     Pedido findByIdAndIsAtivoTrue(Integer id);
 }

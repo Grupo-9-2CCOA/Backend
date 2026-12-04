@@ -62,6 +62,10 @@ public class Pedido {
     private Pagamento pagamento;
 
     @ManyToOne
+    @JoinColumn(name = "status_producao")
+    private Producao producao;
+
+    @ManyToOne
     @JoinColumn(name = "id_cliente")
     private Cliente cliente;
 

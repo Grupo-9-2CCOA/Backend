@@ -12,7 +12,7 @@ public class PedidoMapper {
         if (dto == null){
             return null;
         }
-        return new Pedido(
+        Pedido pedido = new Pedido(
                 id,
                 dto.getProduto(),
                 dto.getDescricao(),
@@ -27,13 +27,15 @@ public class PedidoMapper {
                 dto.getEndereco(),
                 dto.getEventoGoogleCalendarId()
         );
+        pedido.setProducao(dto.getProducao());
+        return pedido;
     }
 
     public static Pedido toEntity(PedidoRequestDto dto){
         if (dto == null){
             return null;
         }
-        return new Pedido(
+        Pedido pedido = new Pedido(
                 dto.getProduto(),
                 dto.getDescricao(),
                 dto.getValor(),
@@ -46,13 +48,15 @@ public class PedidoMapper {
                 dto.getEndereco(),
                 dto.getEventoGoogleCalendarId()
         );
+        pedido.setProducao(dto.getProducao());
+        return pedido;
     }
 
     public static PedidoResponseDto toDto(Pedido pedido){
         if (pedido == null){
             return null;
         }
-        return new PedidoResponseDto(
+        PedidoResponseDto dto = new PedidoResponseDto(
                 pedido.getId(),
                 pedido.getProduto(),
                 pedido.getDescricao(),
@@ -64,6 +68,8 @@ public class PedidoMapper {
                 pedido.getCliente(),
                 pedido.getEndereco()
         );
+        dto.setProducao(pedido.getProducao());
+        return dto;
     }
 
     public static Page<PedidoResponseDto> toDto(Page<Pedido> pedidos){
@@ -78,7 +84,7 @@ public class PedidoMapper {
         if (pedido == null){
             return null;
         }
-        return new HistoricoPedido(
+        HistoricoPedido historicoPedido = new HistoricoPedido(
                 null,
                 pedido,
                 pedido.getCliente(),
@@ -86,6 +92,8 @@ public class PedidoMapper {
                 pedido.getPagamento(),
                 LocalDateTime.now()
         );
+        historicoPedido.setStatusProducao(pedido.getProducao());
+        return historicoPedido;
     }
 
 }
