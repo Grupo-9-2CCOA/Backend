@@ -41,7 +41,7 @@ public class PedidoController {
 
     @Operation(
             summary = "Lista de Pedidos",
-            description = "Retorna a lista de todos os pedidos"
+            description = "Retorna os pedidos ativos em aberto (sem Entregue e Retirado), paginados por data de entrega"
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de pedidos com conteúdo",

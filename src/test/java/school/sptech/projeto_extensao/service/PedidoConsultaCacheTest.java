@@ -66,8 +66,8 @@ class PedidoConsultaCacheTest {
     void limparCache() {
         cacheManager.getCacheNames().forEach(nome -> cacheManager.getCache(nome).clear());
         Mockito.reset(pedidoRepository);
-        when(pedidoRepository.findAllByIsAtivoTrue(any(Pageable.class))).thenAnswer(invocacao -> {
-            Pageable pageable = invocacao.getArgument(0);
+        when(pedidoRepository.findEmAbertoByIsAtivoTrue(any(), any(Pageable.class))).thenAnswer(invocacao -> {
+            Pageable pageable = invocacao.getArgument(1);
             Pedido pedido = new Pedido();
             pedido.setId(1);
             pedido.setProduto("Bolo de Chocolate");
@@ -84,7 +84,7 @@ class PedidoConsultaCacheTest {
         assertEquals(primeiro.getContent(), segundo.getContent());
         assertEquals(primeiro.getTotalElements(), segundo.getTotalElements());
         assertEquals("Bolo de Chocolate", primeiro.getContent().get(0).getProduto());
-        verify(pedidoRepository, times(1)).findAllByIsAtivoTrue(any(Pageable.class));
+        verify(pedidoRepository, times(1)).findEmAbertoByIsAtivoTrue(any(), any(Pageable.class));
     }
 
     @Test
@@ -93,7 +93,7 @@ class PedidoConsultaCacheTest {
         pedidoConsultaService.listarPedidosPadrao();
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(pedidoRepository).findAllByIsAtivoTrue(captor.capture());
+        verify(pedidoRepository).findEmAbertoByIsAtivoTrue(any(), captor.capture());
         Pageable pageable = captor.getValue();
         assertEquals(0, pageable.getPageNumber());
         assertEquals(10, pageable.getPageSize());
@@ -106,7 +106,7 @@ class PedidoConsultaCacheTest {
         pedidoConsultaService.listarPedidosPadrao();
         pedidoConsultaService.listarPedidos(PageRequest.of(1, 10, Sort.by(Sort.Direction.ASC, "dataPedido")));
 
-        verify(pedidoRepository, times(2)).findAllByIsAtivoTrue(any(Pageable.class));
+        verify(pedidoRepository, times(2)).findEmAbertoByIsAtivoTrue(any(), any(Pageable.class));
         assertNotNull(cacheManager.getCache("pedidos").get("padrao"));
     }
 
@@ -117,6 +117,6 @@ class PedidoConsultaCacheTest {
         Thread.sleep(1100);
         pedidoConsultaService.listarPedidosPadrao();
 
-        verify(pedidoRepository, times(2)).findAllByIsAtivoTrue(any(Pageable.class));
+        verify(pedidoRepository, times(2)).findEmAbertoByIsAtivoTrue(any(), any(Pageable.class));
     }
 }

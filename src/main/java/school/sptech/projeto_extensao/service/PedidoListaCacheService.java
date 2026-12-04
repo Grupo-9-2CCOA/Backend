@@ -22,7 +22,10 @@ public class PedidoListaCacheService {
     @Transactional(readOnly = true)
     public PedidosPadraoCacheDto buscarPadrao() {
         Page<PedidoResponseDto> pagina = PedidoMapper.toDto(
-                pedidoRepository.findAllByIsAtivoTrue(PedidoConsultaService.PADRAO_PAGEABLE)
+                pedidoRepository.findEmAbertoByIsAtivoTrue(
+                        PedidoConsultaService.ENTREGAS_FINAIS_IDS,
+                        PedidoConsultaService.PADRAO_PAGEABLE
+                )
         );
         return new PedidosPadraoCacheDto(pagina.getContent(), pagina.getTotalElements());
     }
