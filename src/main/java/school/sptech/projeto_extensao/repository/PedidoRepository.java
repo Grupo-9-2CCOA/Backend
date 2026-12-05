@@ -65,7 +65,6 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
 
     Page<Pedido> findAllByIsAtivoTrueAndDataPedidoBetween(LocalDateTime dataInicio, LocalDateTime dataFim, Pageable pageable);
 
-    Page<Pedido> findAllByIsAtivoTrue(Pageable pageable);
 
     @Query("""
         SELECT p
@@ -100,20 +99,6 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
             Pageable pageable
     );
 
-    Page<Pedido> findByEnderecoId(Integer enderecoId, Pageable pageable);
-
-    @Query("""
-        SELECT p.id
-        FROM Pedido p
-        WHERE p.endereco.id = :enderecoId
-          AND (p.isAtivo IS NULL OR p.isAtivo = true)
-          AND (p.entrega IS NULL OR p.entrega.id <> :entregueId)
-        """)
-    List<Integer> findIdsByEnderecoIdWithEntregaNot(
-            @Param("enderecoId") Integer enderecoId,
-            @Param("entregueId") Integer entregueId
-    );
-
     @Query("""
         SELECT p.id
         FROM Pedido p
@@ -125,6 +110,4 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
             @Param("enderecoId") Integer enderecoId,
             @Param("entregasFinaisIds") List<Integer> entregasFinaisIds
     );
-
-    Pedido findByIdAndIsAtivoTrue(Integer id);
 }

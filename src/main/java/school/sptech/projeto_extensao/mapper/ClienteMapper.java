@@ -13,7 +13,6 @@ public class ClienteMapper {
 
         Cliente cliente = new Cliente();
         cliente.setNome(dto.getNome());
-        // CPF é opcional. Vazio vira null para não violar o UNIQUE da coluna.
         String cpf = dto.getCpf();
         cliente.setCpf(cpf == null || cpf.isBlank() ? null : cpf.trim());
         cliente.setTelefone(dto.getTelefone());

@@ -58,10 +58,6 @@ public class PedidoService {
         this.producaoRepository = producaoRepository;
     }
 
-    public Page<Pedido> listar(Pageable pageable) {
-        return service.findAllByIsAtivoTrue(pageable);
-    }
-
     public Pedido encontrarPorId(Integer id) {
         return service.findById(id).orElse(null);
     }

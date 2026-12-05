@@ -59,46 +59,6 @@ class PedidoServiceTest {
     private PedidoService service;
 
     @Test
-    @DisplayName("Testar função listar se retorna vazio")
-    void testarFuncaoListarSeRetornaVazio(){
-        var listaDevolvida = Collections.EMPTY_LIST;
-        Mockito.when(pedido.findAllByIsAtivoTrue(PageRequest.of(0, 10))).thenReturn(new PageImpl<>(listaDevolvida));
-
-        Page<Pedido> lista = service.listar(PageRequest.of(0, 10));
-
-        Assertions.assertTrue(lista.getContent().isEmpty());
-    }
-
-    @Test
-    @DisplayName("Testar função listar se retorna dados")
-    void testarFuncaoListarSeRetornaDados(){
-        List<Pedido> listaTeste = new ArrayList<>();
-        listaTeste.add(
-                new Pedido(1,
-                        "Teste Produto",
-                        "Teste Produto",
-                        5.50,
-                        true,
-                        false,
-                        LocalDateTime.now().plusDays(3),
-                        null,
-                        new Entrega(),
-                        new Pagamento(),
-                        new Cliente(),
-                        new Endereco(),
-                        null
-                        )
-        );
-        Page listaPaginada = new PageImpl(listaTeste);
-
-        Mockito.when(pedido.findAllByIsAtivoTrue(PageRequest.of(0, 10))).thenReturn(new PageImpl<>(listaTeste));
-
-        Page<Pedido> lista = service.listar(PageRequest.of(0, 10));
-
-        Assertions.assertFalse(lista.getContent().isEmpty());
-    }
-
-    @Test
     @DisplayName("Testar funcao ListarPorData se retorna vazio")
     void testarFuncaoListarPorDataSeRetornaVazio(){
         var listaDevolvida = Collections.EMPTY_LIST;
