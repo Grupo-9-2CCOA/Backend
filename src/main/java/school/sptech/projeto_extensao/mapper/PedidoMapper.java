@@ -39,7 +39,7 @@ public class PedidoMapper {
                 dto.getProduto(),
                 dto.getDescricao(),
                 dto.getValor(),
-                dto.getIsAtivo(),
+                dto.getIsAtivo() != null ? dto.getIsAtivo() : true,
                 dto.getDataPedido(),
                 LocalDateTime.now(),
                 dto.getEntrega(),

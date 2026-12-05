@@ -23,7 +23,6 @@ public class PedidoConsultaService {
     public static final Pageable PADRAO_PAGEABLE =
             PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "dataPedido"));
 
-    // 3 = Entregue, 5 = Retirado (IDs fixos do data.sql)
     static final List<Integer> ENTREGAS_FINAIS_IDS = List.of(3, 5);
 
     private final PedidoRepository pedidoRepository;

@@ -316,7 +316,7 @@ class AdminServiceTest {
     @Test
     @DisplayName("Deve lançar exceção quando não há autenticação")
     void trocarSenha_semAutenticacao_lancaExcecao() {
-        SecurityContextHolder.clearContext(); // garante autenticacao null
+        SecurityContextHolder.clearContext();
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,

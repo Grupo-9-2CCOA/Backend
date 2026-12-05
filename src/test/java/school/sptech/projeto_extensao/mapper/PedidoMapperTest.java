@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import school.sptech.projeto_extensao.dto.pedido.PedidoRequestDto;
 import school.sptech.projeto_extensao.dto.pedido.PedidoResponseDto;
 import school.sptech.projeto_extensao.model.Pedido;
 
@@ -12,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PedidoMapperTest {
 
@@ -50,5 +52,15 @@ class PedidoMapperTest {
         assertFalse(paginaConvertida.getPageable().isUnpaged());
         assertEquals(2, paginaConvertida.getContent().size());
         assertEquals(1, paginaConvertida.getContent().get(0).getId());
+    }
+
+    @Test
+    void deveCriarPedidoAtivoQuandoIsAtivoNaoForInformado() {
+        PedidoRequestDto dto = new PedidoRequestDto();
+        dto.setProduto("Bolo");
+
+        Pedido pedido = PedidoMapper.toEntity(dto);
+
+        assertTrue(pedido.getIsAtivo());
     }
 }
