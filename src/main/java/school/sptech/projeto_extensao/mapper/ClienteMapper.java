@@ -14,7 +14,7 @@ public class ClienteMapper {
         Cliente cliente = new Cliente();
         cliente.setNome(dto.getNome());
         String cpf = dto.getCpf();
-        cliente.setCpf(cpf == null || cpf.isBlank() ? null : cpf.trim());
+        cliente.setCpf(cpf == null || cpf.isBlank() ? null : cpf.replaceAll("\\D", ""));
         cliente.setTelefone(dto.getTelefone());
 
         return cliente;

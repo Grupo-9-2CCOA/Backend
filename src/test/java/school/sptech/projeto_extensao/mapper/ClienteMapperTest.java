@@ -31,4 +31,12 @@ class ClienteMapperTest {
 
         Assertions.assertEquals("11122233344", cliente.getCpf());
     }
+
+    @Test
+    @DisplayName("CPF com máscara é salvo só com os números")
+    void testaToEntityComCpfFormatado() {
+        Cliente cliente = ClienteMapper.toEntity(new ClienteRequestDto("Ana", "529.982.247-25", "11999990001", null));
+
+        Assertions.assertEquals("52998224725", cliente.getCpf());
+    }
 }
